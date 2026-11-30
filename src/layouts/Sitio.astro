@@ -1,17 +1,17 @@
 ---
 import '../../diseno-next/estilos.css';
-import { rutas } from '../lib/rutas.js';
+import { rutas, rutaPublica } from '../lib/rutas.ts';
 
 interface Props {
   titulo: string;
   descripcion: string;
-  activa?: 'calculadora' | 'modelo';
+  activa?: keyof typeof rutas;
 }
 
 const { titulo, descripcion, activa } = Astro.props;
 const tituloCompleto = `${titulo} — Pitágoras ML`;
 const canonica = activa && Astro.site ? new URL(rutas[activa], Astro.site).href : undefined;
-const imagenSocial = activa && Astro.site ? new URL('/pitagoras-ml.png', Astro.site).href : undefined;
+const imagenSocial = activa && Astro.site ? new URL(rutaPublica('/pitagoras-ml.png'), Astro.site).href : undefined;
 ---
 
 <!doctype html>
@@ -21,9 +21,9 @@ const imagenSocial = activa && Astro.site ? new URL('/pitagoras-ml.png', Astro.s
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={descripcion} />
     <title>{activa === 'calculadora' ? 'Pitágoras ML' : tituloCompleto}</title>
-    <link rel="icon" href="/pitagoras-ml-16.png" type="image/png" sizes="16x16" />
-    <link rel="icon" href="/pitagoras-ml-32.png" type="image/png" sizes="32x32" />
-    <link rel="icon" href="/pitagoras-ml.svg" type="image/svg+xml" sizes="any" />
+    <link rel="icon" href={rutaPublica('/pitagoras-ml-16.png')} type="image/png" sizes="16x16" />
+    <link rel="icon" href={rutaPublica('/pitagoras-ml-32.png')} type="image/png" sizes="32x32" />
+    <link rel="icon" href={rutaPublica('/pitagoras-ml.svg')} type="image/svg+xml" sizes="any" />
     {activa ? (
       <>
         {canonica && <link rel="canonical" href={canonica} />}
@@ -47,7 +47,7 @@ const imagenSocial = activa && Astro.site ? new URL('/pitagoras-ml.png', Astro.s
   <body>
     <header class="topbar">
       <div class="shell header-inner">
-        <a class="brand" href="/"><span aria-hidden="true">▲</span> Pitágoras ML</a>
+        <a class="brand" href={rutas.calculadora}><span aria-hidden="true">▲</span> Pitágoras ML</a>
         <nav aria-label="Principal">
           <a href={rutas.calculadora} aria-current={activa === 'calculadora' ? 'page' : undefined}>Calculadora</a>
           <a href={rutas.modelo} aria-current={activa === 'modelo' ? 'page' : undefined}>Modelo</a>

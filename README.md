@@ -13,4 +13,6 @@ pnpm dev
 
 Abre [http://localhost:4321](http://localhost:4321). En `/modelo` puedes ver los datos de entrenamiento, la arquitectura y las métricas de la red.
 
-Para publicar, configura `SITE_URL` con tu dominio y ejecuta `pnpm build`. El sitio generado queda en `dist/`.
+## Publicar en GitHub Pages
+
+En el repositorio, selecciona **Settings → Pages → Source → GitHub Actions**. El workflow publica `dist/` al subir cambios a `main`. También puedes iniciarlo desde la pestaña **Actions**.

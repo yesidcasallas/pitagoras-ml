@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { rutas } from '../lib/rutas.js';
+import { rutas } from '../lib/rutas.ts';
 
 export const GET: APIRoute = ({ site }) => {
   const urls = site ? Object.values(rutas).map((ruta) => `  <url><loc>${new URL(ruta, site).href}</loc></url>`) : [];

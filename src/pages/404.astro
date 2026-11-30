@@ -1,5 +1,6 @@
 ---
 import Sitio from '../layouts/Sitio.astro';
+import { rutas } from '../lib/rutas.ts';
 ---
 
 <Sitio titulo="Página no encontrada" descripcion="No encontramos la página que buscabas.">
@@ -8,7 +9,7 @@ import Sitio from '../layouts/Sitio.astro';
       <span class="badge">Error 404</span>
       <h1 id="titulo-404">Página no encontrada</h1>
       <p>La dirección que abriste no corresponde a ninguna página de Pitágoras ML.</p>
-      <a class="button button-primary" href="/">Volver a la calculadora <span aria-hidden="true">↗</span></a>
+      <a class="button button-primary" href={rutas.calculadora}>Volver a la calculadora <span aria-hidden="true">↗</span></a>
     </div>
   </section>
 </Sitio>
