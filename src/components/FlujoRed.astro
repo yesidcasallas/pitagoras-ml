@@ -1,0 +1,88 @@
+---
+import modelo from '../lib/modelo.json';
+import { recorrido } from '../lib/predecir.js';
+import DiagramaRed from './DiagramaRed.astro';
+
+const a = 3;
+const b = 4;
+const { entrada, capas, factor, escala, valor } = recorrido('c', { a, b });
+const titulos = ['Proporción', '¿Falta a?', '¿Falta b?', '¿Falta c?'];
+const f = new Intl.NumberFormat('es', { maximumFractionDigits: 4, useGrouping: false });
+const n = (valor: number) => f.format(valor);
+const pesos = modelo.layers[0].weights[0];
+const sesgo = modelo.layers[0].bias[0];
+const { sumas: [suma], activaciones: [activacion] } = capas[0];
+---
+
+<figure class="flujo">
+  <figcaption>Ejemplo: catetos <strong>3</strong> y <strong>4</strong> → calcular la hipotenusa <strong>c</strong></figcaption>
+  <ol class="pasos">
+    <li class="paso">
+      <h3>01 / Preparar la entrada</h3>
+      <dl class="entradas">
+        {titulos.map((titulo, i) => (
+          <div class:list={['dato', { activo: i === 3 }]}><dt>{titulo}</dt><dd>{i === 0 && `${a} ÷ ${b} = `}{n(entrada[i])}</dd></div>
+        ))}
+      </dl>
+      <p>Dividir conserva la proporción: <code>3 ÷ 4 = 6 ÷ 8</code>. Los últimos tres valores indican qué lado falta: <code>1</code> es sí, <code>0</code> es no.</p>
+    </li>
+    <li class="paso paso-red">
+      <h3>02 / Pasar por la red</h3>
+      <DiagramaRed id="red-modelo" resaltar />
+      <p>Cada neurona multiplica sus entradas por pesos aprendidos, suma los resultados y añade un sesgo. Las capas ocultas pasan esa suma por <code>tanh</code> antes de enviarla a la siguiente capa.</p>
+    </li>
+    <li class="paso paso-salida">
+      <h3>03 / Recuperar la longitud</h3>
+      <dl class="entradas">
+        <div class="dato"><dt>Factor que devuelve la red</dt><dd>{n(factor)}</dd></div>
+        <div class="dato"><dt>Escala: el cateto mayor</dt><dd>× {n(escala)}</dd></div>
+      </dl>
+      <p class="prediccion"><strong>c ≈ {n(valor)}</strong></p>
+      <p>La red ve la misma proporción con <code>6</code> y <code>8</code>, pero al multiplicar por <code>8</code> obtiene cerca de <code>10</code>.</p>
+    </li>
+  </ol>
+  <details>
+    <summary>Ver el cálculo de la neurona resaltada</summary>
+    <div class="calculo">
+      <div class="terminos" aria-label="Cada entrada multiplicada por su peso">
+        {pesos.map((peso, i) => (
+          <div><span>{titulos[i]}</span><code>{n(entrada[i])} × ({n(peso)})</code><strong>≈ {n(entrada[i] * peso)}</strong></div>
+        ))}
+      </div>
+      <div class="subtotal">
+        <span>Sesgo: <code>{n(sesgo)}</code></span>
+        <span>Suma con sesgo: <code>{n(suma)}</code></span>
+        <span>Salida: <code>tanh({n(suma)}) ≈ {n(activacion)}</code></span>
+      </div>
+      <p>Esta salida va a la segunda capa oculta, junto con las otras 15. Los valores se muestran redondeados.</p>
+    </div>
+  </details>
+</figure>
+
+<style>
+  .flujo { margin: 0; }
+  figcaption { margin-bottom: 12px; color: var(--muted); }
+  .pasos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr) minmax(0, 1fr); margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .paso { min-width: 0; padding: 16px; }
+  .paso + .paso { border-left: 1px solid var(--line); }
+  .paso h3 { margin-bottom: 14px; font: 600 14px/1.4 var(--sans); }
+  .paso p, .calculo p { color: var(--muted); font-size: 14px; }
+  .entradas { display: grid; gap: 6px; margin: 0 0 12px; }
+  .dato { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 10px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius); font-size: 13px; }
+  .dato dd { margin: 0; font-family: var(--mono); }
+  .activo { border-color: var(--focus); }
+  .paso-red, .prediccion { background: var(--surface); }
+  .paso-red p { margin-top: 10px; }
+  .paso .prediccion { margin-bottom: 12px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); font: 500 18px/1.4 var(--mono); }
+  details { margin-top: 12px; border: 1px solid var(--line); border-radius: var(--radius); }
+  summary { padding: 12px 16px; cursor: pointer; font-weight: 550; }
+  .calculo { padding: 0 16px 16px; }
+  .terminos { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+  .terminos div { display: grid; gap: 3px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); font-size: 13px; }
+  .terminos span { color: var(--muted); }
+  .subtotal { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-block: 12px 8px; font-size: 14px; }
+  @media (max-width: 850px) {
+    .pasos { grid-template-columns: 1fr; }
+    .paso + .paso { border-left: 0; border-top: 1px solid var(--line); }
+  }
+</style>

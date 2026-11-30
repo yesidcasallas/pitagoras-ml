@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pitágoras ML — Muestra de diseño</title>
+  <link rel="stylesheet" href="estilos.css">
+  <script src="interacciones.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell header-inner">
+      <a class="brand" href="#inicio"><span aria-hidden="true">▲</span> Pitágoras ML</a>
+      <nav aria-label="Principal">
+        <a href="#componentes">Componentes</a>
+        <a href="#ejemplo">Ejemplo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="inicio" class="shell frame">
+    <section class="hero" aria-labelledby="titulo">
+      <div class="hero-content">
+        <span class="badge">Aprendizaje supervisado</span>
+        <h1 id="titulo">El lado que falta, a partir de dos medidas</h1>
+        <p>Un modelo de regresión lineal estima el lado desconocido de un triángulo rectángulo.</p>
+        <div class="actions">
+          <a class="button button-primary" href="#ejemplo">Ver ejemplo <span aria-hidden="true">↗</span></a>
+          <a class="button" href="#componentes">Explorar componentes</a>
+        </div>
+        <div class="command"><span aria-hidden="true">$</span> <code id="comando">python entrenar.py</code></div>
+        <div class="copy-controls" hidden>
+          <button class="button button-small" id="copiar" type="button">Copiar comando</button>
+          <span id="estado" role="status"></span>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="componentes">
+      <div class="section-heading">
+        <p class="eyebrow">01 / Archivos</p>
+        <h2 id="componentes">Del entrenamiento a la predicción</h2>
+      </div>
+      <div class="cards">
+        <article class="card"><span class="badge">Python</span><h3>Entrenamiento</h3><p>Genera triángulos sintéticos y ajusta la regresión lineal.</p><code>entrenar.py</code></article>
+        <article class="card"><span class="badge">JSON</span><h3>Datos y modelo</h3><p>Guarda los ejemplos, los pesos aprendidos y las métricas de prueba.</p><code>dataset.json · modelo.json</code></article>
+        <article class="card"><span class="badge">Node.js</span><h3>Predicción</h3><p>Lee los pesos del modelo para estimar el lado faltante.</p><code>predecir.mjs</code></article>
+      </div>
+    </section>
+
+    <section class="example" aria-labelledby="ejemplo">
+      <div>
+        <p class="eyebrow">02 / Ejemplo</p>
+        <h2 id="ejemplo">El triángulo 3–4–5</h2>
+        <p>Marca la incógnita con <code>null</code>. Con catetos de 3 y 4, la hipotenusa estimada es aproximadamente 5.</p>
+      </div>
+      <pre><code><span>// Entrada</span>
+{ a: 3, b: 4, c: null }
+
+<span>// Salida aproximada</span>
+{ lado: 'c', valor: 5 }</code></pre>
+    </section>
+  </main>
+
+  <footer class="shell frame footer">
+    <a class="brand" href="#inicio"><span aria-hidden="true">▲</span> Pitágoras ML</a>
+    <div><h2>Proyecto</h2><a href="#componentes">Archivos</a><a href="#ejemplo">Ejemplo</a></div>
+    <div><h2>Referencias visuales</h2><a href="https://nextjs.org/">Next.js</a><a href="https://vercel.com/geist">Geist</a></div>
+  </footer>
+</body>
+</html>

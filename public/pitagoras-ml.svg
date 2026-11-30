@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="Pitágoras ML">
+  <rect width="1024" height="1024" rx="198" fill="#111827"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 205 280 L 815 830" stroke="#52A8FF" stroke-width="48"/>
+    <path d="M 205 280 V 830 H 815" stroke="#FFFFFF" stroke-width="48"/>
+    <path d="M 205 714 H 321 V 830" stroke="#FFFFFF" stroke-width="29"/>
+    <path d="M 610 203 L 817 275 L 610 333 L 817 405 L 610 463" stroke="#FFFFFF" stroke-width="21"/>
+  </g>
+  <g fill="#52A8FF">
+    <circle cx="408.333" cy="463.333" r="48"/>
+    <circle cx="611.667" cy="646.667" r="48"/>
+  </g>
+  <g fill="#FFFFFF">
+    <circle cx="610" cy="203" r="43"/>
+    <circle cx="610" cy="333" r="43"/>
+    <circle cx="610" cy="463" r="43"/>
+    <circle cx="817" cy="275" r="43"/>
+    <circle cx="817" cy="405" r="43"/>
+  </g>
+</svg>

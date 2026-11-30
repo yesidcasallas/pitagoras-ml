@@ -1,0 +1,15 @@
+{
+  "name": "pitagoras-ml",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": { "node": ">=22.23.4" },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "entrenar": "python entrenamiento/entrenar.py"
+  },
+  "dependencies": { "astro": "^7.4.13" }
+}

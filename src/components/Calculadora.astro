@@ -1,0 +1,315 @@
+---
+import DiagramaRed from './DiagramaRed.astro';
+
+const opciones = [
+  { clave: 'a', nombre: 'Cateto a' },
+  { clave: 'b', nombre: 'Cateto b' },
+  { clave: 'c', nombre: 'Hipotenusa c' },
+];
+---
+
+<section id="calculadora" class="calculator" aria-labelledby="titulo-calculadora">
+  <div class="panel">
+    <p class="eyebrow">Triángulo rectángulo</p>
+    <h1 id="titulo-calculadora">Calculadora de lados</h1>
+    <p id="ayuda">Elige el lado que falta e ingresa las otras dos medidas en la misma unidad. Puedes usar coma o punto para los decimales.</p>
+
+    <form id="formulario" aria-describedby="ayuda" novalidate>
+      <fieldset>
+        <legend>¿Qué lado quieres calcular?</legend>
+        <div class="selector">
+          {opciones.map(({ clave, nombre }) => (
+            <label><input type="radio" name="objetivo" value={clave} checked={clave === 'c'} /><span>{nombre}</span></label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div class="campos">
+        {opciones.map(({ clave, nombre }) => (
+          <label data-campo={clave} hidden={clave === 'c'}>
+            {nombre}
+            <input name={clave} type="text" inputmode="decimal" autocomplete="off" placeholder="0" required disabled={clave === 'c'} />
+          </label>
+        ))}
+      </div>
+
+      <div class="acciones">
+        <button class="button button-primary" type="submit">Calcular <span aria-hidden="true">↗</span></button>
+        <button class="button" id="cargar-ejemplo" type="button">Probar ejemplo 3–4–5</button>
+      </div>
+      <p id="error" role="alert"></p>
+    </form>
+    <noscript>Activa JavaScript para calcular con el modelo en el navegador.</noscript>
+  </div>
+
+  <div class="visual" data-lado="c">
+    <div class="visual-header"><span class="eyebrow">FIG. 01</span><span class="badge">Ángulo de 90°</span></div>
+    <svg class="triangulo" viewBox="0 0 320 190" role="img" aria-labelledby="diagrama-titulo">
+      <title id="diagrama-titulo">Triángulo rectángulo: catetos a y b, hipotenusa c. Dibujo no a escala.</title>
+      <path class="relleno" d="M60 20 V150 H260 Z" />
+      <path class="angulo" d="M60 130 H80 V150" />
+      <path data-lado="a" d="M60 20 V150" /><path data-lado="b" d="M60 150 H260" /><path data-lado="c" d="M60 20 L260 150" />
+      <text data-lado="a" x="38" y="91">a</text><text data-lado="b" x="155" y="177">b</text><text data-lado="c" x="172" y="82">c</text>
+    </svg>
+    <div class="resultado">
+      <p class="eyebrow">Predicción de la red neuronal</p>
+      <output id="resultado" form="formulario" aria-live="polite">Aún sin calcular</output>
+    </div>
+  </div>
+</section>
+
+<section class="red-en-vivo" aria-labelledby="titulo-red-viva">
+  <div>
+    <p class="eyebrow">Inferencia en vivo</p>
+    <h2 id="titulo-red-viva">Así viajan los valores por la red</h2>
+    <p id="estado-red">Ingresa las dos medidas o prueba el ejemplo 3–4–5.</p>
+    <dl class="lecturas">
+      <div><dt>Entrada <small>(proporción; falta a; falta b; falta c)</small></dt><dd id="entrada-red">—</dd></div>
+      <div><dt>Factor que devuelve la red</dt><dd id="factor-red">—</dd></div>
+    </dl>
+    <p class="leyenda"><span class="positivo">● Positivo</span><span class="negativo">● Negativo</span></p>
+    <p class="nota-red">Pasa el cursor por un punto, tócalo o selecciónalo con Tab para ver su valor. La intensidad de las líneas muestra el aporte de cada conexión.</p>
+  </div>
+  <div class="visor-red">
+    <DiagramaRed id="red-calculadora" interactivo />
+    <div class="valor-nodo" hidden aria-hidden="true"><span></span><strong></strong></div>
+  </div>
+</section>
+
+<script>
+  import { lados, recorrido } from '../lib/predecir.js';
+  import modelo from '../lib/modelo.json';
+
+  const form = document.querySelector<HTMLFormElement>('#formulario')!;
+  const visual = document.querySelector<HTMLElement>('.visual')!;
+  const resultado = document.querySelector<HTMLOutputElement>('#resultado')!;
+  const error = document.querySelector<HTMLElement>('#error')!;
+  const campos = new Map(lados.map((lado) => [lado, form.querySelector<HTMLInputElement>(`input[name="${lado}"]`)!]));
+  const formato = new Intl.NumberFormat('es', { maximumSignificantDigits: 5, notation: 'standard', useGrouping: false });
+  const red = document.querySelector<SVGSVGElement>('#red-calculadora')!;
+  const estadoRed = document.querySelector<HTMLElement>('#estado-red')!;
+  const entradaRed = document.querySelector<HTMLElement>('#entrada-red')!;
+  const factorRed = document.querySelector<HTMLElement>('#factor-red')!;
+  const visor = red.closest<HTMLElement>('.visor-red')!;
+  const globo = visor.querySelector<HTMLElement>('.valor-nodo')!;
+  const etiquetaNodo = globo.querySelector('span')!;
+  const valorNodo = globo.querySelector('strong')!;
+  const nodos = Array.from(red.querySelectorAll<SVGGElement>('[data-nodos]'), grupo => ({
+    grupo, elementos: Array.from(grupo.querySelectorAll('circle[data-nombre]') as NodeListOf<SVGCircleElement>),
+  }));
+  const conexiones = Array.from(red.querySelectorAll<SVGGElement>('[data-conexiones]'), grupo => ({
+    grupo, lineas: Array.from(grupo.querySelectorAll('line')),
+  }));
+  const reducirMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
+  let animaciones: Animation[] = [];
+  let objetivo = 'c';
+  let nodoVisible: SVGCircleElement | undefined;
+
+  function mostrarNodo(nodo: SVGCircleElement) {
+    nodoVisible = nodo;
+    etiquetaNodo.textContent = nodo.dataset.nombre!;
+    valorNodo.textContent = nodo.dataset.valor ?? 'Sin calcular';
+    globo.hidden = false;
+    const punto = nodo.getBoundingClientRect();
+    const caja = visor.getBoundingClientRect();
+    const mitad = globo.offsetWidth / 2;
+    const centro = punto.left + punto.width / 2 - caja.left;
+    globo.style.left = `${Math.max(mitad, Math.min(caja.width - mitad, centro))}px`;
+    globo.style.top = `${punto.top - caja.top - 8}px`;
+  }
+
+  function ocultarNodo() {
+    nodoVisible = undefined;
+    globo.hidden = true;
+  }
+
+  nodos.forEach(({ elementos }) => elementos.forEach((nodo) => {
+    nodo.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') mostrarNodo(nodo); });
+    nodo.addEventListener('pointerleave', () => {
+      if (nodoVisible !== nodo) return;
+      const enfocado = document.activeElement;
+      if (enfocado instanceof SVGCircleElement && red.contains(enfocado)) mostrarNodo(enfocado);
+      else ocultarNodo();
+    });
+    nodo.addEventListener('focus', () => mostrarNodo(nodo));
+    nodo.addEventListener('blur', () => { if (nodoVisible === nodo) ocultarNodo(); });
+    nodo.addEventListener('click', () => mostrarNodo(nodo));
+  }));
+  document.addEventListener('pointerdown', (evento) => {
+    if (!(evento.target instanceof SVGCircleElement) || !red.contains(evento.target)) ocultarNodo();
+  });
+  document.addEventListener('keydown', (evento) => { if (evento.key === 'Escape') ocultarNodo(); });
+  window.addEventListener('resize', () => { if (nodoVisible) mostrarNodo(nodoVisible); });
+
+  function detenerAnimacion() {
+    animaciones.forEach((animacion) => animacion.cancel());
+    animaciones = [];
+  }
+  reducirMovimiento.addEventListener('change', detenerAnimacion);
+
+  function pintarRed(traza?: ReturnType<typeof recorrido>) {
+    detenerAnimacion();
+    const valores = traza ? [traza.entrada, ...traza.capas.map((capa) => capa.activaciones)] : [];
+    entradaRed.textContent = traza ? `[${traza.entrada.map(v => formato.format(v)).join('; ')}]` : '—';
+    factorRed.textContent = traza ? formato.format(traza.factor) : '—';
+
+    nodos.forEach(({ elementos }, capa) => elementos.forEach((nodo, i) => {
+      const valor = valores[capa]?.[i] ?? 0;
+      nodo.dataset.signo = valor > 0 ? 'positivo' : valor < 0 ? 'negativo' : '';
+      nodo.style.setProperty('--fuerza', `${Math.min(Math.abs(valor), 1) * 100}%`);
+      if (traza) nodo.dataset.valor = formato.format(valor);
+      else delete nodo.dataset.valor;
+      nodo.setAttribute('aria-label', `${nodo.dataset.nombre}: ${nodo.dataset.valor ?? 'sin calcular'}`);
+    }));
+    if (nodoVisible) mostrarNodo(nodoVisible);
+
+    conexiones.forEach(({ lineas }, capa) => {
+      const señales = traza ? modelo.layers[capa].weights.flatMap(pesos => pesos.map((peso, i) => peso * valores[capa][i])) : [];
+      const pico = Math.max(0, ...señales.map(Math.abs));
+      lineas.forEach((linea, i) => {
+        const señal = señales[i] ?? 0;
+        linea.dataset.signo = señal > 0 ? 'positivo' : señal < 0 ? 'negativo' : '';
+        linea.style.setProperty('--intensidad', traza ? `${.07 + .85 * (pico ? Math.abs(señal) / pico : 0)}` : '.14');
+      });
+    });
+
+    if (traza && !reducirMovimiento.matches) {
+      const animar = (grupo: SVGGElement, delay: number) => grupo.animate(
+        [{ opacity: .18 }, { opacity: 1 }], { delay, duration: 240, fill: 'backwards', easing: 'ease-out' },
+      );
+      animaciones = [animar(nodos[0].grupo, 0), ...conexiones.flatMap(({ grupo }, i) => [
+        animar(grupo, 100 + i * 180), animar(nodos[i + 1].grupo, 205 + i * 180),
+      ])];
+    }
+  }
+
+  function limpiarPrediccion() {
+    resultado.textContent = 'Aún sin calcular';
+    resultado.classList.remove('calculado');
+    pintarRed();
+  }
+
+  function seleccionar() {
+    objetivo = String(new FormData(form).get('objetivo'));
+    visual.dataset.lado = objetivo;
+    campos.forEach((input, lado) => {
+      input.disabled = lado === objetivo;
+      input.closest('label')!.hidden = input.disabled;
+    });
+    calcular();
+  }
+
+  form.addEventListener('change', (evento) => {
+    if ((evento.target as HTMLInputElement).name === 'objetivo') seleccionar();
+  });
+  form.addEventListener('input', (evento) => {
+    if ((evento.target as HTMLInputElement).name !== 'objetivo') calcular();
+  });
+
+  form.addEventListener('submit', (evento) => {
+    evento.preventDefault();
+    calcular(true);
+  });
+
+  function calcular(explicito = false) {
+    error.textContent = '';
+    campos.forEach((campo) => campo.removeAttribute('aria-invalid'));
+    const medidas: Record<string, number> = {};
+
+    for (const [lado, input] of campos) {
+      if (input.disabled) continue;
+      const texto = input.value.trim();
+      const valor = /^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(texto) ? Number(texto.replace(',', '.')) : NaN;
+      if (!Number.isFinite(valor) || valor <= 0) {
+        limpiarPrediccion();
+        estadoRed.textContent = 'Ingresa dos medidas numéricas mayores que cero.';
+        if (explicito) {
+          input.setAttribute('aria-invalid', 'true');
+          error.textContent = `Introduce una medida numérica mayor que cero para el lado ${lado}.`;
+          input.focus();
+        }
+        return;
+      }
+      medidas[lado] = valor;
+    }
+
+    try {
+      const traza = recorrido(objetivo, medidas);
+      const { valor } = traza;
+      const texto = valor < 1e-4 || valor >= 1e10 ? valor.toExponential(4).replace('.', ',') : formato.format(valor);
+      resultado.textContent = `${objetivo} ≈ ${texto}`;
+      resultado.classList.add('calculado');
+      estadoRed.textContent = `Mostrando el recorrido para estimar el lado ${objetivo}.`;
+      pintarRed(traza);
+    } catch (problema) {
+      limpiarPrediccion();
+      error.textContent = (problema as Error).message;
+      estadoRed.textContent = 'Corrige las medidas para ver el recorrido.';
+    }
+  }
+
+  document.querySelector('#cargar-ejemplo')!.addEventListener('click', () => {
+    const ejemplo = new Map([['a', '3'], ['b', '4'], ['c', '5']]);
+    campos.forEach((input, lado) => { input.value = input.disabled ? '' : ejemplo.get(lado)!; });
+    form.requestSubmit();
+  });
+
+  seleccionar();
+</script>
+
+<style>
+  .calculator { display: grid; grid-template-columns: 1.12fr 1fr; border-bottom: 1px solid var(--line); }
+  .panel, .visual { min-width: 0; padding: clamp(24px, 5vw, 52px) var(--gutter); }
+  .panel h1 { font-size: clamp(32px, 5vw, 48px); font-weight: 600; }
+  #ayuda { color: var(--muted); margin: 12px 0 24px; }
+  form { display: grid; gap: 18px; }
+  fieldset { padding: 0; margin: 0; border: 0; min-width: 0; }
+  legend, .campos label { font-size: 14px; font-weight: 550; }
+  .selector { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .selector label { position: relative; cursor: pointer; }
+  .selector input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .selector span { display: block; padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; }
+  .selector span:hover { background: var(--hover); }
+  .selector input:checked + span { border-color: var(--ink); background: var(--ink); color: var(--background); }
+  .selector input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .campos label { display: grid; gap: 6px; }
+  .campos label[hidden] { display: none; }
+  .campos input { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--background); color: var(--ink); font: 400 16px/1.3 var(--mono); }
+  .campos input[aria-invalid="true"] { border-color: var(--error); }
+  .acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+  #error { color: var(--error); font-size: 14px; }
+  #error:empty { height: 0; margin-top: -18px; }
+  .visual { border-left: 1px solid var(--line); background: var(--surface); display: grid; grid-template-rows: auto 1fr auto; gap: 20px; }
+  .visual-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .visual-header .eyebrow { margin: 0; }
+  .triangulo { display: block; width: 100%; max-width: 360px; margin: auto; }
+  .triangulo path { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
+  .triangulo .relleno { fill: var(--background); stroke: none; }
+  .triangulo .angulo { stroke: var(--line); }
+  .triangulo text { font: 500 16px var(--mono); fill: var(--muted); }
+  .visual[data-lado="a"] path[data-lado="a"], .visual[data-lado="b"] path[data-lado="b"], .visual[data-lado="c"] path[data-lado="c"] { stroke: var(--focus); stroke-width: 3; }
+  .visual[data-lado="a"] text[data-lado="a"], .visual[data-lado="b"] text[data-lado="b"], .visual[data-lado="c"] text[data-lado="c"] { fill: var(--focus); }
+  .resultado { padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--background); }
+  .resultado .eyebrow { margin-bottom: 4px; }
+  output { color: var(--muted); overflow-wrap: anywhere; }
+  output.calculado { color: var(--ink); font: 500 clamp(20px, 4vw, 32px)/1.2 var(--mono); }
+  .red-en-vivo { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); align-items: center; gap: 24px; padding: clamp(24px, 5vw, 52px) var(--gutter); border-bottom: 1px solid var(--line); }
+  .red-en-vivo h2 { font-size: clamp(26px, 4vw, 38px); margin-bottom: 12px; }
+  #estado-red, .nota-red, .lecturas dt { color: var(--muted); font-size: 14px; }
+  .lecturas { display: grid; gap: 8px; margin: 16px 0; }
+  .lecturas div { padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  .lecturas dd { margin: 0; font-family: var(--mono); overflow-wrap: anywhere; }
+  .leyenda { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 4px; font-size: 14px; }
+  .positivo { color: var(--focus); }
+  .negativo { color: #8742ad; }
+  .visor-red { position: relative; width: 100%; max-width: 520px; justify-self: center; }
+  .valor-nodo { position: absolute; z-index: 1; transform: translate(-50%, -100%); max-width: 100%; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: 0 4px 14px #0003; pointer-events: none; font-size: 13px; white-space: nowrap; }
+  .valor-nodo span { display: block; color: var(--muted); }
+  .valor-nodo strong { font-family: var(--mono); }
+  @media (prefers-color-scheme: dark) { .negativo { color: #d29aff; } }
+  @media (max-width: 740px) {
+    .calculator, .red-en-vivo { grid-template-columns: 1fr; }
+    .visual { border-top: 1px solid var(--line); border-left: 0; }
+  }
+</style>

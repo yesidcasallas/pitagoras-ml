@@ -1,0 +1,52 @@
+---
+import modelo from '../lib/modelo.json';
+
+const { id, resaltar = false, interactivo = false } = Astro.props;
+const columnas = [modelo.input_size, ...modelo.layers.map((capa) => capa.bias.length)].map((cantidad, i) =>
+  Array.from({ length: cantidad }, (_, j) => ({ x: 55 + i * 110, y: 133 + (j - (cantidad - 1) / 2) * Math.min(30, 180 / Math.max(cantidad - 1, 1)) })));
+const nombres = ['Entrada', 'Oculta 1', 'Oculta 2', 'Salida'];
+const entradas = ['Proporción', '¿Falta a?', '¿Falta b?', '¿Falta c?'];
+const nombreNodo = (capa: number, nodo: number) => capa === 0 ? entradas[nodo]
+  : capa === columnas.length - 1 ? 'Factor de salida' : `${nombres[capa]} · Neurona ${nodo + 1}`;
+---
+
+<svg id={id} viewBox="0 0 440 266" role={interactivo ? 'group' : 'img'} aria-labelledby={`${id}-titulo ${id}-descripcion`}>
+  <title id={`${id}-titulo`}>Red neuronal de Pitágoras ML</title>
+  <desc id={`${id}-descripcion`}>De izquierda a derecha: cuatro entradas, dieciséis neuronas en la primera capa oculta, ocho en la segunda y una salida. {resaltar && 'Se resalta la primera neurona de la primera capa oculta y sus conexiones.'}</desc>
+  {columnas.slice(1).map((columna, i) => (
+    <g data-conexiones={i}>{columna.map((destino) => columnas[i].map((origen) => (
+      <line class="conexion" x1={origen.x} y1={origen.y} x2={destino.x} y2={destino.y} />
+    )))}</g>
+  ))}
+  {resaltar && <g>{columnas[0].map((origen) => (
+    <line class="resaltada" x1={origen.x} y1={origen.y} x2={columnas[1][0].x} y2={columnas[1][0].y} />
+  ))}</g>}
+  {columnas.map((columna, i) => (
+    <g>
+      <text x={columna[0].x} y="20">{nombres[i]}</text>
+      <g data-nodos={i}>{columna.map(({ x, y }, j) => (
+        <circle cx={x} cy={y} r={i === 1 ? 4 : 6} class:list={{ resaltado: resaltar && i === 1 && j === 0 }}
+          data-nombre={interactivo ? nombreNodo(i, j) : undefined} tabindex={interactivo ? 0 : undefined}
+          role={interactivo ? 'img' : undefined} aria-label={interactivo ? `${nombreNodo(i, j)}: sin calcular` : undefined}>
+          {!interactivo && <title>{nombreNodo(i, j)}</title>}
+        </circle>
+      ))}</g>
+      <text x={columna[0].x} y="252">{columna.length}</text>
+    </g>
+  ))}
+</svg>
+
+<style>
+  svg { display: block; width: 100%; max-width: 520px; margin: 0 auto; }
+  text { text-anchor: middle; fill: var(--ink); font: 500 15px var(--sans); }
+  .conexion { stroke: var(--color-senal, var(--muted)); stroke-opacity: var(--intensidad, .14); }
+  .resaltada { stroke: var(--focus); stroke-width: 1.4; }
+  circle { fill: var(--relleno-nodo, var(--background)); stroke: var(--color-senal, var(--muted)); }
+  .resaltado { fill: var(--focus); stroke: var(--focus); }
+  circle[data-nombre] { cursor: help; }
+  circle[data-nombre]:hover, circle[data-nombre]:focus { stroke: var(--ink); stroke-width: 2.5; }
+  [data-signo="positivo"] { --color-senal: var(--focus); }
+  [data-signo="negativo"] { --color-senal: var(--senal-negativa, #9b4dca); }
+  circle[data-signo] { --relleno-nodo: color-mix(in srgb, var(--color-senal) var(--fuerza), var(--background)); }
+  @media (prefers-color-scheme: dark) { svg { --senal-negativa: #d29aff; } }
+</style>

@@ -1,0 +1,90 @@
+---
+import Sitio from '../layouts/Sitio.astro';
+import FlujoRed from '../components/FlujoRed.astro';
+import modelo from '../lib/modelo.json';
+
+const { training, layers, input_size, parameter_count } = modelo;
+const numero = new Intl.NumberFormat('es-ES');
+const decimal = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 4 });
+const grupos = [
+  { nombre: 'Entrenamiento', triangulos: training.train_triangles, ejemplos: training.train_examples },
+  { nombre: 'Prueba', triangulos: training.test_triangles, ejemplos: training.test_examples },
+];
+const resultados = [
+  { nombre: 'Cateto a', datos: training.test_metrics.a },
+  { nombre: 'Cateto b', datos: training.test_metrics.b },
+  { nombre: 'Hipotenusa c', datos: training.test_metrics.c },
+  { nombre: 'Total', datos: training.test_metrics.total },
+];
+const arquitectura = [input_size, ...layers.map((capa) => capa.bias.length)];
+---
+
+<Sitio titulo="Red neuronal de Pitágoras: datos y entrenamiento" descripcion="Explora los datos, las dos capas ocultas y las métricas de la red neuronal de Pitágoras ML. Sigue una predicción paso a paso en el diagrama." activa="modelo">
+  <header class="hero">
+    <div class="hero-content">
+      <span class="badge">Aprendizaje supervisado</span>
+      <h1>Modelo entrenado</h1>
+      <p>Una red neuronal estima cualquiera de los tres lados de un triángulo rectángulo a partir de los otros dos.</p>
+    </div>
+  </header>
+
+  <section class="bloque" aria-labelledby="datos">
+    <p class="eyebrow">01 / Datos de entrenamiento</p>
+    <h2 id="datos">Triángulos sintéticos etiquetados</h2>
+    <p>Se generaron {numero.format(training.train_triangles + training.test_triangles)} triángulos. Los catetos se muestrearon entre {numero.format(training.synthetic_cathetus_range[0])} y {numero.format(training.synthetic_cathetus_range[1])} en escala logarítmica, con semilla {training.seed}. La hipotenusa se calculó con el teorema de Pitágoras para obtener los valores de referencia.</p>
+    <p>Cada triángulo produjo tres ejemplos, uno por lado faltante. La separación 80/20 se hizo por triángulo, antes de generar los ejemplos, para que un mismo triángulo no apareciera en ambos conjuntos.</p>
+    <table>
+      <thead><tr><th scope="col">Conjunto</th><th scope="col">Triángulos</th><th scope="col">Ejemplos</th></tr></thead>
+      <tbody>{grupos.map(({ nombre, triangulos, ejemplos }) => (
+        <tr><th scope="row">{nombre}</th><td>{numero.format(triangulos)}</td><td>{numero.format(ejemplos)}</td></tr>
+      ))}</tbody>
+    </table>
+  </section>
+
+  <section class="bloque" aria-labelledby="entrada-salida">
+    <p class="eyebrow">02 / Entrada y salida</p>
+    <h2 id="entrada-salida">Dos medidas conocidas, una predicción</h2>
+    <FlujoRed />
+  </section>
+
+  <section class="bloque" aria-labelledby="arquitectura">
+    <p class="eyebrow">03 / Arquitectura</p>
+    <h2 id="arquitectura">Perceptrón multicapa</h2>
+    <p><strong>{arquitectura.join(' → ')}</strong>: cuatro entradas, dos capas ocultas y una salida. La red tiene {parameter_count} parámetros aprendidos entre pesos y sesgos.</p>
+    <p>Se entrenó con <code>{modelo.type}</code> de scikit-learn, con el optimizador <code>{training.optimizer.toUpperCase()}</code> y error cuadrático sobre el factor normalizado. El navegador usa los pesos y sesgos entrenados para calcular la predicción.</p>
+    <table>
+      <thead><tr><th scope="col">Capa</th><th scope="col">Unidades</th><th scope="col">Activación</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Entrada</th><td>{input_size} características</td><td>—</td></tr>
+        {layers.map((capa, i) => (
+          <tr><th scope="row">{i === layers.length - 1 ? 'Salida' : `Oculta ${i + 1}`}</th><td>{capa.bias.length}</td><td><code>{capa.activation === 'identity' ? 'lineal' : capa.activation}</code></td></tr>
+        ))}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="bloque" aria-labelledby="metricas">
+    <p class="eyebrow">04 / Evaluación</p>
+    <h2 id="metricas">Resultados en el conjunto de prueba</h2>
+    <p>El MAE y el RMSE miden el error en las mismas unidades que las longitudes de los triángulos sintéticos de prueba. El MAPE expresa el error absoluto medio como porcentaje respecto al valor de referencia.</p>
+    <table>
+      <thead><tr><th scope="col">Lado</th><th scope="col">Ejemplos</th><th scope="col">MAE</th><th scope="col">RMSE</th><th scope="col">MAPE</th></tr></thead>
+      <tbody>{resultados.map(({ nombre, datos }) => (
+        <tr><th scope="row">{nombre}</th><td>{numero.format(datos.n)}</td><td>{decimal.format(datos.mae)}</td><td>{decimal.format(datos.rmse)}</td><td>{decimal.format(datos.mape)} %</td></tr>
+      ))}</tbody>
+    </table>
+  </section>
+</Sitio>
+
+<style>
+  .hero { padding-block: clamp(44px, 7vw, 80px); }
+  .bloque { padding: clamp(24px, 5vw, 48px) var(--gutter); border-bottom: 1px solid var(--line); }
+  .bloque h2 { margin-bottom: 16px; font-size: clamp(26px, 4vw, 38px); }
+  .bloque h2 ~ p { max-width: 72ch; color: var(--muted); }
+  p + p { margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
+  th, td { padding: 8px; border: 1px solid var(--line); text-align: left; overflow-wrap: anywhere; }
+  thead { background: var(--surface); }
+  tbody th { font-weight: 550; }
+  @media (max-width: 700px) { th, td { padding: 5px; } }
+</style>

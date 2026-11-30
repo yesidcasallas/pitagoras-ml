@@ -1,0 +1,78 @@
+---
+import '../../diseno-next/estilos.css';
+import { rutas } from '../lib/rutas.js';
+
+interface Props {
+  titulo: string;
+  descripcion: string;
+  activa?: 'calculadora' | 'modelo';
+}
+
+const { titulo, descripcion, activa } = Astro.props;
+const tituloCompleto = `${titulo} — Pitágoras ML`;
+const canonica = activa && Astro.site ? new URL(rutas[activa], Astro.site).href : undefined;
+const imagenSocial = activa && Astro.site ? new URL('/pitagoras-ml.png', Astro.site).href : undefined;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={descripcion} />
+    <title>{activa === 'calculadora' ? 'Pitágoras ML' : tituloCompleto}</title>
+    <link rel="icon" href="/pitagoras-ml-16.png" type="image/png" sizes="16x16" />
+    <link rel="icon" href="/pitagoras-ml-32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/pitagoras-ml.svg" type="image/svg+xml" sizes="any" />
+    {activa ? (
+      <>
+        {canonica && <link rel="canonical" href={canonica} />}
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Pitágoras ML" />
+        <meta property="og:title" content={tituloCompleto} />
+        <meta property="og:description" content={descripcion} />
+        {canonica && <meta property="og:url" content={canonica} />}
+        {imagenSocial && (
+          <>
+            <meta property="og:image" content={imagenSocial} />
+            <meta property="og:image:width" content="1024" />
+            <meta property="og:image:height" content="1024" />
+            <meta property="og:image:alt" content="Icono de Pitágoras ML: triángulo rectángulo con conexiones neuronales" />
+          </>
+        )}
+        <meta name="twitter:card" content="summary" />
+      </>
+    ) : <meta name="robots" content="noindex" />}
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="shell header-inner">
+        <a class="brand" href="/"><span aria-hidden="true">▲</span> Pitágoras ML</a>
+        <nav aria-label="Principal">
+          <a href={rutas.calculadora} aria-current={activa === 'calculadora' ? 'page' : undefined}>Calculadora</a>
+          <a href={rutas.modelo} aria-current={activa === 'modelo' ? 'page' : undefined}>Modelo</a>
+        </nav>
+      </div>
+    </header>
+    <main class="shell frame"><slot /></main>
+    <footer class="shell frame pie-sitio">
+      <span>Creado por <strong>Yesid Casallas</strong></span>
+      <nav aria-label="Redes de Yesid Casallas">
+        <a href="https://github.com/yesidcasallas">GitHub</a>
+        <a href="https://www.linkedin.com/in/yesidcasallas/">LinkedIn</a>
+        <a href="https://www.instagram.com/yesidcasallasx/">Instagram</a>
+        <a href="https://www.tiktok.com/@yesidcasallasx">TikTok</a>
+      </nav>
+    </footer>
+  </body>
+</html>
+
+<style>
+  :global(:root) { --error: #a22528; }
+  @media (prefers-color-scheme: dark) { :global(:root) { --error: #ffa4a6; } }
+  .header-inner nav [aria-current="page"] { color: var(--ink); font-weight: 650; }
+  .pie-sitio { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 20px var(--gutter); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  .pie-sitio strong { color: var(--ink); }
+  .pie-sitio nav { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+  .pie-sitio a:hover { color: var(--ink); text-decoration: underline; }
+</style>
