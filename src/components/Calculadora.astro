@@ -77,7 +77,7 @@ const opciones = [
 </section>
 
 <script>
-  import { lados, recorrido } from '../lib/predecir.js';
+  import { esLado, lados, recorrido, type Lado, type Medidas, type Recorrido } from '../lib/predecir.ts';
   import modelo from '../lib/modelo.json';
 
   const form = document.querySelector<HTMLFormElement>('#formulario')!;
@@ -102,7 +102,7 @@ const opciones = [
   }));
   const reducirMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
   let animaciones: Animation[] = [];
-  let objetivo = 'c';
+  let objetivo: Lado = 'c';
   let nodoVisible: SVGCircleElement | undefined;
 
   function mostrarNodo(nodo: SVGCircleElement) {
@@ -147,7 +147,7 @@ const opciones = [
   }
   reducirMovimiento.addEventListener('change', detenerAnimacion);
 
-  function pintarRed(traza?: ReturnType<typeof recorrido>) {
+  function pintarRed(traza?: Recorrido) {
     detenerAnimacion();
     const valores = traza ? [traza.entrada, ...traza.capas.map((capa) => capa.activaciones)] : [];
     entradaRed.textContent = traza ? `[${traza.entrada.map(v => formato.format(v)).join('; ')}]` : '—';
@@ -190,7 +190,9 @@ const opciones = [
   }
 
   function seleccionar() {
-    objetivo = String(new FormData(form).get('objetivo'));
+    const seleccionado = new FormData(form).get('objetivo');
+    if (!esLado(seleccionado)) return;
+    objetivo = seleccionado;
     visual.dataset.lado = objetivo;
     campos.forEach((input, lado) => {
       input.disabled = lado === objetivo;
@@ -214,7 +216,7 @@ const opciones = [
   function calcular(explicito = false) {
     error.textContent = '';
     campos.forEach((campo) => campo.removeAttribute('aria-invalid'));
-    const medidas: Record<string, number> = {};
+    const medidas: Medidas = {};
 
     for (const [lado, input] of campos) {
       if (input.disabled) continue;

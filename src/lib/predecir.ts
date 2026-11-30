@@ -1,15 +1,35 @@
 import modelo from './modelo.json' with { type: 'json' };
 
-export const lados = ['a', 'b', 'c'];
+export const lados = ['a', 'b', 'c'] as const;
+export type Lado = typeof lados[number];
+export type Medidas = Partial<Record<Lado, number | null>>;
 
-export function recorrido(lado, medidas) {
-  if (!lados.includes(lado)) throw new Error('Selecciona el lado que quieres calcular.');
+interface CapaCalculada {
+  sumas: number[];
+  activaciones: number[];
+}
+
+export interface Recorrido {
+  entrada: number[];
+  capas: CapaCalculada[];
+  escala: number;
+  factor: number;
+  valor: number;
+}
+
+export function esLado(valor: unknown): valor is Lado {
+  return lados.some((lado) => lado === valor);
+}
+
+export function recorrido(lado: Lado, medidas: Medidas): Recorrido {
+  if (!esLado(lado)) throw new Error('Selecciona el lado que quieres calcular.');
   const conocidos = lados.filter((clave) => clave !== lado);
   const valores = conocidos.map((clave) => medidas[clave]);
-  if (valores.some((valor) => !Number.isFinite(valor) || valor <= 0)) {
+  if (!valores.every((valor): valor is number => typeof valor === 'number' && Number.isFinite(valor) && valor > 0)) {
     throw new Error('Introduce dos medidas mayores que cero.');
   }
-  if (lado !== 'c' && medidas.c <= medidas[conocidos[0]]) {
+  // Para los catetos, c es la segunda de las dos medidas conocidas.
+  if (lado !== 'c' && valores[1] <= valores[0]) {
     throw new Error('La hipotenusa (c) debe ser mayor que el cateto conocido.');
   }
 
@@ -18,7 +38,7 @@ export function recorrido(lado, medidas) {
   const escala = lado === 'c' ? mayor : Math.sqrt(mayor) * Math.sqrt(mayor - menor);
   const entrada = [menor / mayor, ...lados.map((clave) => Number(clave === lado))];
 
-  const capas = [];
+  const capas: CapaCalculada[] = [];
   let activaciones = entrada;
   for (const capa of modelo.layers) {
     const sumas = capa.weights.map((pesos, neurona) =>
@@ -37,6 +57,6 @@ export function recorrido(lado, medidas) {
   return { entrada, capas, escala, factor, valor };
 }
 
-export function predecir(lado, medidas) {
+export function predecir(lado: Lado, medidas: Medidas): number {
   return recorrido(lado, medidas).valor;
 }
