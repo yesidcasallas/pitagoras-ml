@@ -1,12 +1,13 @@
 ---
 import modelo from '../lib/modelo.json';
-import modeloDirecto from '../lib/modelo-directo.json';
+import modeloDirecto from '../lib/modelo-directo-unificado.json';
 import { evaluarCapas, recorrido } from '../lib/predecir.ts';
 import DiagramaRed from './DiagramaRed.astro';
 
 const a = 3;
 const b = 4;
-const capasDirectas = evaluarCapas([a, b], modeloDirecto.layers);
+const entradaDirecta = [a, b, 0, 0, 1];
+const capasDirectas = evaluarCapas(entradaDirecta, modeloDirecto.layers);
 const [hipotenusaDirecta] = capasDirectas[capasDirectas.length - 1].activaciones;
 const tamanosDirectos = [modeloDirecto.input_size, ...modeloDirecto.layers.map((capa) => capa.bias.length)];
 const { entrada, capas, factor, escala, valor } = recorrido('c', { a, b });
@@ -27,18 +28,18 @@ const { sumas: [suma], activaciones: [activacion] } = capas[0];
         <div class="dato"><dt>Cateto a</dt><dd>{a}</dd></div>
         <div class="dato"><dt>Cateto b</dt><dd>{b}</dd></div>
       </dl>
-      <p>Las dos medidas entran tal como las escribes.</p>
+      <p>Las dos medidas entran tal como las escribes, junto con los indicadores de los lados <code>a</code>, <code>b</code> y <code>c</code>: <code>[{entradaDirecta.join('; ')}]</code>.</p>
     </li>
     <li class="paso paso-red">
       <h3>02 / Pasar por la red</h3>
-      <DiagramaRed id="red-directa" tamanos={tamanosDirectos} entradas={['Cateto a', 'Cateto b']} salida="Hipotenusa estimada" />
-      <p>La capa oculta combina ambas medidas con sus pesos aprendidos y aplica <code>ReLU(x) = max(0, x)</code>. La neurona de salida combina esos valores para estimar <code>c</code>.</p>
+      <DiagramaRed id="red-directa" tamanos={tamanosDirectos} entradas={['Cateto a', 'Cateto b', '¿Falta a?', '¿Falta b?', '¿Falta c?']} salida="Hipotenusa estimada" conexiones={modeloDirecto.layers} />
+      <p>La primera capa oculta aplica <code>ReLU</code> a las combinaciones de entrada. La segunda estima un cateto y la hipotenusa, y conserva solo la estimación indicada por la entrada. La salida entrega ese valor.</p>
     </li>
     <li class="paso paso-salida">
       <h3>03 / Leer la hipotenusa</h3>
       <p class="prediccion"><strong>c ≈ {n(hipotenusaDirecta)}</strong></p>
-      <p>La última neurona ya devuelve la longitud en la misma unidad de los catetos. Esta red se entrenó solo para estimar <code>c</code>.</p>
-      <p class="mape-directo">Error medio porcentual (MAPE): <strong>{n(modeloDirecto.training.test_mape)} %</strong> en {modeloDirecto.training.test_examples} ejemplos de prueba.</p>
+      <p>La última neurona ya devuelve la longitud en la misma unidad de entrada. La misma red también puede estimar <code>a</code> o <code>b</code>.</p>
+      <p class="mape-directo">Error medio porcentual (MAPE) en {modeloDirecto.training.test_examples} ejemplos de prueba: <strong>{n(modeloDirecto.training.test_mape.total)} %</strong>, frente al {n(modeloDirecto.training.baseline_mape.total)} % del método directo anterior.</p>
     </li>
   </ol>
 </figure>

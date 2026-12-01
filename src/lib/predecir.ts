@@ -21,6 +21,7 @@ interface Capa {
   activation: string;
   weights: number[][];
   bias: number[];
+  gates?: number[][];
 }
 
 export function evaluarCapas(entrada: number[], red: Capa[]): CapaCalculada[] {
@@ -28,9 +29,13 @@ export function evaluarCapas(entrada: number[], red: Capa[]): CapaCalculada[] {
   return red.map((capa) => {
     const sumas = capa.weights.map((pesos, neurona) =>
       pesos.reduce((total, peso, i) => total + peso * activaciones[i], capa.bias[neurona]));
-    activaciones = sumas.map((suma) => {
+    activaciones = sumas.map((suma, i) => {
       if (capa.activation === 'tanh') return Math.tanh(suma);
       if (capa.activation === 'relu') return Math.max(0, suma);
+      if (capa.activation === 'relu_gate' && capa.gates) {
+        const indicador = capa.gates[i].reduce((total, indice) => total + activaciones[indice], 0);
+        return indicador === 0 ? 0 : Math.max(0, suma) * indicador;
+      }
       return suma;
     });
     return { sumas, activaciones };
