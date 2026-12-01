@@ -12,7 +12,8 @@
     "build": "astro build",
     "check": "astro check",
     "preview": "astro preview",
-    "entrenar": "python entrenamiento/entrenar.py"
+    "entrenar": "python entrenamiento/entrenar.py",
+    "entrenar:directo": "python entrenamiento/entrenar_directo.py"
   },
   "dependencies": {
     "astro": "^7.4.13"

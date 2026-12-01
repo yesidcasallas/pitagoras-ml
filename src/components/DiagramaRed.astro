@@ -1,18 +1,29 @@
 ---
 import modelo from '../lib/modelo.json';
 
-const { id, resaltar = false, interactivo = false } = Astro.props;
-const columnas = [modelo.input_size, ...modelo.layers.map((capa) => capa.bias.length)].map((cantidad, i) =>
-  Array.from({ length: cantidad }, (_, j) => ({ x: 55 + i * 110, y: 133 + (j - (cantidad - 1) / 2) * Math.min(30, 180 / Math.max(cantidad - 1, 1)) })));
-const nombres = ['Entrada', 'Oculta 1', 'Oculta 2', 'Salida'];
-const entradas = ['Proporción', '¿Falta a?', '¿Falta b?', '¿Falta c?'];
+interface Props {
+  id: string;
+  resaltar?: boolean;
+  interactivo?: boolean;
+  tamanos?: number[];
+  entradas?: string[];
+  salida?: string;
+}
+
+const { id, resaltar = false, interactivo = false,
+  tamanos = [modelo.input_size, ...modelo.layers.map((capa) => capa.bias.length)],
+  entradas = ['Proporción', '¿Falta a?', '¿Falta b?', '¿Falta c?'], salida = 'Factor de salida',
+} = Astro.props;
+const columnas = tamanos.map((cantidad, i) =>
+  Array.from({ length: cantidad }, (_, j) => ({ x: 55 + i * 330 / (tamanos.length - 1), y: 133 + (j - (cantidad - 1) / 2) * Math.min(30, 180 / Math.max(cantidad - 1, 1)) })));
+const nombres = tamanos.map((_, i) => i === 0 ? 'Entrada' : i === tamanos.length - 1 ? 'Salida' : `Oculta ${i}`);
 const nombreNodo = (capa: number, nodo: number) => capa === 0 ? entradas[nodo]
-  : capa === columnas.length - 1 ? 'Factor de salida' : `${nombres[capa]} · Neurona ${nodo + 1}`;
+  : capa === columnas.length - 1 ? salida : `${nombres[capa]} · Neurona ${nodo + 1}`;
 ---
 
 <svg id={id} viewBox="0 0 440 266" role={interactivo ? 'group' : 'img'} aria-labelledby={`${id}-titulo ${id}-descripcion`}>
   <title id={`${id}-titulo`}>Red neuronal de Pitágoras ML</title>
-  <desc id={`${id}-descripcion`}>De izquierda a derecha: cuatro entradas, dieciséis neuronas en la primera capa oculta, ocho en la segunda y una salida. {resaltar && 'Se resalta la primera neurona de la primera capa oculta y sus conexiones.'}</desc>
+  <desc id={`${id}-descripcion`}>De izquierda a derecha: {nombres.map((nombre, i) => `${nombre}: ${tamanos[i]}`).join(', ')}. {resaltar && 'Se resalta la primera neurona de la primera capa oculta y sus conexiones.'}</desc>
   {columnas.slice(1).map((columna, i) => (
     <g data-conexiones={i}>{columna.map((destino) => columnas[i].map((origen) => (
       <line class="conexion" x1={origen.x} y1={origen.y} x2={destino.x} y2={destino.y} />

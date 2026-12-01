@@ -43,13 +43,13 @@ const arquitectura = [input_size, ...layers.map((capa) => capa.bias.length)];
 
   <section class="bloque" aria-labelledby="entrada-salida">
     <p class="eyebrow">02 / Entrada y salida</p>
-    <h2 id="entrada-salida">Dos medidas conocidas, una predicción</h2>
+    <h2 id="entrada-salida">Dos formas de estimar la hipotenusa</h2>
     <FlujoRed />
   </section>
 
   <section class="bloque" aria-labelledby="arquitectura">
     <p class="eyebrow">03 / Arquitectura</p>
-    <h2 id="arquitectura">Perceptrón multicapa</h2>
+    <h2 id="arquitectura">Red de la calculadora</h2>
     <p><strong>{arquitectura.join(' → ')}</strong>: cuatro entradas, dos capas ocultas y una salida. La red tiene {parameter_count} parámetros aprendidos entre pesos y sesgos.</p>
     <p>Se entrenó con <code>{modelo.type}</code> de scikit-learn, con el optimizador <code>{training.optimizer.toUpperCase()}</code> y error cuadrático sobre el factor normalizado. El navegador usa los pesos y sesgos entrenados para calcular la predicción.</p>
     <table>
@@ -65,7 +65,7 @@ const arquitectura = [input_size, ...layers.map((capa) => capa.bias.length)];
 
   <section class="bloque" aria-labelledby="metricas">
     <p class="eyebrow">04 / Evaluación</p>
-    <h2 id="metricas">Resultados en el conjunto de prueba</h2>
+    <h2 id="metricas">Resultados de la red de la calculadora</h2>
     <p>El MAE y el RMSE miden el error en las mismas unidades que las longitudes de los triángulos sintéticos de prueba. El MAPE expresa el error absoluto medio como porcentaje respecto al valor de referencia.</p>
     <table>
       <thead><tr><th scope="col">Lado</th><th scope="col">Ejemplos</th><th scope="col">MAE</th><th scope="col">RMSE</th><th scope="col">MAPE</th></tr></thead>

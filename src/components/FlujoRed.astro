@@ -1,10 +1,14 @@
 ---
 import modelo from '../lib/modelo.json';
-import { recorrido } from '../lib/predecir.ts';
+import modeloDirecto from '../lib/modelo-directo.json';
+import { evaluarCapas, recorrido } from '../lib/predecir.ts';
 import DiagramaRed from './DiagramaRed.astro';
 
 const a = 3;
 const b = 4;
+const capasDirectas = evaluarCapas([a, b], modeloDirecto.layers);
+const [hipotenusaDirecta] = capasDirectas[capasDirectas.length - 1].activaciones;
+const tamanosDirectos = [modeloDirecto.input_size, ...modeloDirecto.layers.map((capa) => capa.bias.length)];
 const { entrada, capas, factor, escala, valor } = recorrido('c', { a, b });
 const titulos = ['Proporción', '¿Falta a?', '¿Falta b?', '¿Falta c?'];
 const f = new Intl.NumberFormat('es', { maximumFractionDigits: 4, useGrouping: false });
@@ -15,7 +19,32 @@ const { sumas: [suma], activaciones: [activacion] } = capas[0];
 ---
 
 <figure class="flujo">
-  <figcaption>Ejemplo: catetos <strong>3</strong> y <strong>4</strong> → calcular la hipotenusa <strong>c</strong></figcaption>
+  <figcaption><strong>Ejemplo 1 · Entrada y salida directas</strong> — Catetos <strong>{a}</strong> y <strong>{b}</strong></figcaption>
+  <ol class="pasos">
+    <li class="paso">
+      <h3>01 / Ingresar las medidas</h3>
+      <dl class="entradas">
+        <div class="dato"><dt>Cateto a</dt><dd>{a}</dd></div>
+        <div class="dato"><dt>Cateto b</dt><dd>{b}</dd></div>
+      </dl>
+      <p>Las dos medidas entran tal como las escribes.</p>
+    </li>
+    <li class="paso paso-red">
+      <h3>02 / Pasar por la red</h3>
+      <DiagramaRed id="red-directa" tamanos={tamanosDirectos} entradas={['Cateto a', 'Cateto b']} salida="Hipotenusa estimada" />
+      <p>La capa oculta combina ambas medidas con sus pesos aprendidos y aplica <code>ReLU(x) = max(0, x)</code>. La neurona de salida combina esos valores para estimar <code>c</code>.</p>
+    </li>
+    <li class="paso paso-salida">
+      <h3>03 / Leer la hipotenusa</h3>
+      <p class="prediccion"><strong>c ≈ {n(hipotenusaDirecta)}</strong></p>
+      <p>La última neurona ya devuelve la longitud en la misma unidad de los catetos. Esta red se entrenó solo para estimar <code>c</code>.</p>
+      <p class="mape-directo">Error medio porcentual (MAPE): <strong>{n(modeloDirecto.training.test_mape)} %</strong> en {modeloDirecto.training.test_examples} ejemplos de prueba.</p>
+    </li>
+  </ol>
+</figure>
+
+<figure class="flujo">
+  <figcaption><strong>Ejemplo 2 · Proporción y escala</strong> — Catetos <strong>{a}</strong> y <strong>{b}</strong></figcaption>
   <ol class="pasos">
     <li class="paso">
       <h3>01 / Preparar la entrada</h3>
@@ -61,6 +90,7 @@ const { sumas: [suma], activaciones: [activacion] } = capas[0];
 
 <style>
   .flujo { margin: 0; }
+  .flujo + .flujo { margin-top: 28px; }
   figcaption { margin-bottom: 12px; color: var(--muted); }
   .pasos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr) minmax(0, 1fr); margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
   .paso { min-width: 0; padding: 16px; }
@@ -73,6 +103,7 @@ const { sumas: [suma], activaciones: [activacion] } = capas[0];
   .activo { border-color: var(--focus); }
   .paso-red, .prediccion { background: var(--surface); }
   .paso-red p { margin-top: 10px; }
+  .mape-directo { margin-top: 8px; }
   .paso .prediccion { margin-bottom: 12px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); font: 500 18px/1.4 var(--mono); }
   details { margin-top: 12px; border: 1px solid var(--line); border-radius: var(--radius); }
   summary { padding: 12px 16px; cursor: pointer; font-weight: 550; }

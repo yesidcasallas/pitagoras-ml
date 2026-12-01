@@ -17,6 +17,26 @@ export interface Recorrido {
   valor: number;
 }
 
+interface Capa {
+  activation: string;
+  weights: number[][];
+  bias: number[];
+}
+
+export function evaluarCapas(entrada: number[], red: Capa[]): CapaCalculada[] {
+  let activaciones = entrada;
+  return red.map((capa) => {
+    const sumas = capa.weights.map((pesos, neurona) =>
+      pesos.reduce((total, peso, i) => total + peso * activaciones[i], capa.bias[neurona]));
+    activaciones = sumas.map((suma) => {
+      if (capa.activation === 'tanh') return Math.tanh(suma);
+      if (capa.activation === 'relu') return Math.max(0, suma);
+      return suma;
+    });
+    return { sumas, activaciones };
+  });
+}
+
 export function esLado(valor: unknown): valor is Lado {
   return lados.some((lado) => lado === valor);
 }
@@ -38,15 +58,8 @@ export function recorrido(lado: Lado, medidas: Medidas): Recorrido {
   const escala = lado === 'c' ? mayor : Math.sqrt(mayor) * Math.sqrt(mayor - menor);
   const entrada = [menor / mayor, ...lados.map((clave) => Number(clave === lado))];
 
-  const capas: CapaCalculada[] = [];
-  let activaciones = entrada;
-  for (const capa of modelo.layers) {
-    const sumas = capa.weights.map((pesos, neurona) =>
-      pesos.reduce((total, peso, i) => total + peso * activaciones[i], capa.bias[neurona]));
-    activaciones = sumas.map((suma) => capa.activation === 'tanh' ? Math.tanh(suma) : suma);
-    capas.push({ sumas, activaciones });
-  }
-  const [factor] = activaciones;
+  const capas = evaluarCapas(entrada, modelo.layers);
+  const [factor] = capas[capas.length - 1].activaciones;
 
   const estimado = factor * escala;
   if (!Number.isFinite(estimado) || estimado <= 0) {
